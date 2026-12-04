@@ -272,9 +272,14 @@ let gmailAutoTimer = null;
 function startGmailAutoCheck(){
   if(gmailAutoTimer)clearInterval(gmailAutoTimer);
   const params=new URLSearchParams(location.search);
-  if(params.get('gmail')==='connected'){
+  const gmailError=params.get('gmail_error');
+  if(gmailError){
+    gmailConnected=false;
+    document.getElementById('gmailNotice').innerHTML='<strong>Falha ao conectar o Gmail.</strong> '+esc(gmailError);
+    history.replaceState({},'',location.pathname);
+  }else if(params.get('gmail')==='connected'){
     gmailConnected=true;
-    document.getElementById('gmailNotice').innerHTML='<strong>Gmail conectado.</strong> A primeira consulta será realizada agora.';
+    document.getElementById('gmailNotice').innerHTML='<strong>Gmail autorizado pelo Google.</strong> Verificando se a conexão foi salva e se a leitura está funcionando...';
     history.replaceState({},'',location.pathname);
     refreshEmails(true);
   }
