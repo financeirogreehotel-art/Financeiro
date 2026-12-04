@@ -87,6 +87,9 @@ tbody tr:hover{background:#f8faf8}
 .authback{background:linear-gradient(155deg,#0a3b30,#0d6b57)}
 .authcard{border-radius:22px}.authbrand .brandmark{background:var(--brand);color:#fff}
 .authcard h1{font-weight:800;letter-spacing:-.02em}
+
+.emaildetail{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:15px;max-height:42vh;overflow:auto;font-size:13px;line-height:1.65;color:#344054}
+.emailmeta{display:grid;grid-template-columns:110px 1fr;gap:7px 12px;font-size:12px;margin-bottom:14px}.emailmeta b{color:#667085}.emailattachments{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.emailattachments button{max-width:100%;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -228,6 +231,18 @@ tbody tr:hover{background:#f8faf8}
   </form>
 </div>
 </div>
+<div class="modalback" id="emailReviewBack" onclick="if(event.target===this)closeEmailReview()">
+  <div class="modal" style="width:min(850px,100%)">
+    <div class="modalhead"><h2 id="emailReviewTitle">Revisar e-mail</h2><button class="iconbtn" onclick="closeEmailReview()">✕</button></div>
+    <div class="modalbody">
+      <div class="emailmeta"><b>De</b><span id="emailReviewSender"></span><b>Recebido</b><span id="emailReviewDate"></span><b>Categoria</b><span id="emailReviewCategory"></span></div>
+      <div class="emaildetail" id="emailReviewBody">Carregando mensagem...</div>
+      <div style="margin-top:16px"><strong>Anexos</strong><div id="emailReviewAttachments" class="emailattachments"><span class="sub">Nenhum anexo identificado.</span></div></div>
+      <div class="notice" style="margin-top:16px;margin-bottom:0">Confira os dados e os documentos. Abrir esta mensagem não cadastra nem altera nenhum faturamento.</div>
+    </div>
+    <div class="modalfoot"><button class="secondary" onclick="closeEmailReview()">Fechar</button><button class="primary" id="emailCreateBill" onclick="createBillFromEmail()">Preparar faturamento</button></div>
+  </div>
+</div>
 <script>
 let entries=[];
 let currentUser=null;
@@ -272,14 +287,9 @@ let gmailAutoTimer = null;
 function startGmailAutoCheck(){
   if(gmailAutoTimer)clearInterval(gmailAutoTimer);
   const params=new URLSearchParams(location.search);
-  const gmailError=params.get('gmail_error');
-  if(gmailError){
-    gmailConnected=false;
-    document.getElementById('gmailNotice').innerHTML='<strong>Falha ao conectar o Gmail.</strong> '+esc(gmailError);
-    history.replaceState({},'',location.pathname);
-  }else if(params.get('gmail')==='connected'){
+  if(params.get('gmail')==='connected'){
     gmailConnected=true;
-    document.getElementById('gmailNotice').innerHTML='<strong>Gmail autorizado pelo Google.</strong> Verificando se a conexão foi salva e se a leitura está funcionando...';
+    document.getElementById('gmailNotice').innerHTML='<strong>Gmail conectado.</strong> A primeira consulta será realizada agora.';
     history.replaceState({},'',location.pathname);
     refreshEmails(true);
   }
@@ -318,7 +328,7 @@ function renderEmailPreview(){
   const type=document.getElementById('emailType')?.value||'';
   const state=document.getElementById('emailState')?.value||'';
   const rows=emailPreview.filter(m=>(!q||[m.sender,m.company,m.subject].join(' ').toLowerCase().includes(q))&&(!type||m.category===type)&&(!state||m.status===state));
-  document.getElementById('emailRows').innerHTML=rows.map((m,i)=>`<tr><td><strong>${esc(m.company||m.sender||'Remetente não identificado')}</strong><span class="sub">${esc(m.sender||'')}</span></td><td>${esc(m.subject||'Sem assunto')}</td><td>${esc(m.category||'Outros')}</td><td>${esc(m.receivedAt||'—')}</td><td>${esc(m.status||'Para analisar')}</td><td><button class="iconbtn" onclick="reviewEmailSuggestion(${i})">Revisar</button></td></tr>`).join('');
+  document.getElementById('emailRows').innerHTML=rows.map(m=>`<tr><td><strong>${esc(m.company||m.sender||'Remetente não identificado')}</strong><span class="sub">${esc(m.sender||'')}</span></td><td>${esc(m.subject||'Sem assunto')}</td><td>${esc(m.category||'Outros')}</td><td>${esc(m.receivedAt||'—')}</td><td>${esc(m.status||'Para analisar')}</td><td><button class="iconbtn" onclick="reviewEmailSuggestion('${encodeURIComponent(m.id)}')">Abrir / revisar</button></td></tr>`).join('');
   document.getElementById('emailEmpty').classList.toggle('hidden',rows.length>0);
   document.getElementById('emailTableWrap').classList.toggle('hidden',rows.length===0);
   document.getElementById('emailNew').textContent=emailPreview.length;
@@ -326,10 +336,41 @@ function renderEmailPreview(){
   document.getElementById('emailAttachments').textContent=emailPreview.filter(m=>m.hasAttachments).length;
 }
 function filterEmailPreview(){renderEmailPreview()}
-function reviewEmailSuggestion(index){
-  const m=emailPreview[index];
+let activeReviewEmail=null;
+function reviewEmailSuggestion(encodedId){
+  const id=decodeURIComponent(encodedId);
+  const m=emailPreview.find(x=>x.id===id);
   if(!m)return;
-  alert('Prévia da sugestão:\\nEmpresa: '+(m.company||'A identificar')+'\\nAssunto: '+(m.subject||'')+'\\nValor: '+(m.amount??'Não identificado')+'\\nCompetência: '+(m.competence||'Não identificada')+'\\n\\nA confirmação e o cadastro serão habilitados quando a integração real estiver conectada.');
+  activeReviewEmail=m;
+  document.getElementById('emailReviewTitle').textContent=m.subject||'Revisar e-mail';
+  document.getElementById('emailReviewSender').textContent=m.sender||'Remetente não identificado';
+  document.getElementById('emailReviewDate').textContent=m.receivedAt||'Data não identificada';
+  document.getElementById('emailReviewCategory').textContent=m.category||'Outros';
+  document.getElementById('emailReviewBody').textContent=m.bodyText||m.snippet||'O Gmail não retornou o conteúdo textual desta mensagem. Verifique se ela contém apenas imagens ou anexos.';
+  const box=document.getElementById('emailReviewAttachments');
+  box.innerHTML=(m.attachments||[]).length?m.attachments.map((a,i)=>`<button class="secondary" type="button" onclick="downloadEmailAttachment(${i})">⇩ ${esc(a.filename||'Baixar anexo')}</button>`).join(''):'<span class="sub">Nenhum anexo identificado.</span>';
+  document.getElementById('emailReviewBack').classList.add('open');
+}
+function closeEmailReview(){document.getElementById('emailReviewBack').classList.remove('open');activeReviewEmail=null}
+async function downloadEmailAttachment(index){
+  if(!activeReviewEmail)return;
+  const a=(activeReviewEmail.attachments||[])[index];if(!a||!a.attachmentId)return;
+  try{
+    const {data}=await supabaseClient.auth.getSession();if(!data.session)throw new Error('Sua sessão expirou. Entre novamente.');
+    const params=new URLSearchParams({messageId:activeReviewEmail.id,attachmentId:a.attachmentId,filename:a.filename||'anexo',mimeType:a.mimeType||'application/octet-stream'});
+    const response=await fetch('/api/gmail/attachment?'+params.toString(),{headers:{'Authorization':'Bearer '+data.session.access_token}});
+    if(!response.ok)throw new Error(await response.text());
+    const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=a.filename||'anexo';link.click();URL.revokeObjectURL(url);
+  }catch(err){alert('Não foi possível baixar o anexo: '+(err.message||err));}
+}
+function createBillFromEmail(){
+  if(!activeReviewEmail)return;
+  const m=activeReviewEmail;
+  const company=(m.company||'').replace(/<.*?>/g,'').replace(/"/g,'').trim();
+  closeEmailReview();openModal();
+  document.getElementById('company').value=company;
+  document.getElementById('notes').value='Origem: e-mail Gmail\nAssunto: '+(m.subject||'')+'\nRemetente: '+(m.sender||'')+'\nTrecho: '+(m.snippet||'');
+  document.getElementById('channel').value='Empresa direta';
 }
 
 
