@@ -1,5 +1,8 @@
 {
   "functions": {
     "api/gmail/*.js": { "maxDuration": 60 }
-  }
+  },
+  "crons": [
+    { "path": "/api/gmail/cron", "schedule": "0 11 * * *" }
+  ]
 }

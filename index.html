@@ -87,6 +87,9 @@ tbody tr:hover{background:#f8faf8}
 .authback{background:linear-gradient(155deg,#0a3b30,#0d6b57)}
 .authcard{border-radius:22px}.authbrand .brandmark{background:var(--brand);color:#fff}
 .authcard h1{font-weight:800;letter-spacing:-.02em}
+
+.emaildetail{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:15px;max-height:42vh;overflow:auto;font-size:13px;line-height:1.65;color:#344054}
+.emailmeta{display:grid;grid-template-columns:110px 1fr;gap:7px 12px;font-size:12px;margin-bottom:14px}.emailmeta b{color:#667085}.emailattachments{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.emailattachments button{max-width:100%;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -156,14 +159,14 @@ tbody tr:hover{background:#f8faf8}
         <div class="metric"><div class="label">E-mails encontrados</div><div class="value" id="emailNew">—</div><div class="hint">Até 30 mensagens da caixa de entrada nos últimos 30 dias</div></div>
         <div class="metric"><div class="label">Faturamentos identificados</div><div class="value" id="emailBills">—</div><div class="hint">Sugestões para sua conferência</div></div>
         <div class="metric"><div class="label">Com anexos</div><div class="value" id="emailAttachments">—</div><div class="hint">Medições, notas e documentos</div></div>
-        <div class="metric"><div class="label">Última verificação</div><div class="value" id="emailLastCheck" style="font-size:17px">Ainda não realizada</div><div class="hint" id="emailNextCheck">Automática: a cada 5 minutos enquanto o sistema estiver aberto</div></div>
+        <div class="metric"><div class="label">Última verificação</div><div class="value" id="emailLastCheck" style="font-size:17px">Ainda não realizada</div><div class="hint" id="emailNextCheck">Automática: a cada 5 minutos com a página aberta; em segundo plano depende do agendador Vercel</div></div>
       </div>
       <div class="panel" style="margin-bottom:16px">
         <div class="panelhead"><h2>Organização da caixa de entrada</h2><span class="status s-documentacao">Cadastro sempre mediante confirmação</span></div>
         <div class="filters">
           <input id="emailSearch" placeholder="Buscar remetente, empresa ou assunto..." oninput="filterEmailPreview()">
           <select id="emailType" onchange="filterEmailPreview()"><option value="">Todas as categorias</option><option>Faturamento</option><option>Medição</option><option>Nota fiscal</option><option>Comprovante</option><option>Outros</option></select>
-          <select id="emailState" onchange="filterEmailPreview()"><option value="">Todos os status</option><option>Para analisar</option><option>Sugestão pronta</option><option>Concluído</option></select>
+          <select id="emailState" onchange="filterEmailPreview()"><option value="">Todos os status</option><option>Para revisar</option><option>Falta informação</option><option>Pronto para revisar</option><option>Em revisão</option><option>Faturamento cadastrado</option></select>
         </div>
         <div class="empty" id="emailEmpty"><strong>Nenhum e-mail carregado</strong>Depois de configurar a conexão, as mensagens relevantes aparecerão aqui para classificação e conferência.</div>
         <div class="tablewrap hidden" id="emailTableWrap"><table><thead><tr><th>Remetente / empresa</th><th>Assunto</th><th>Categoria</th><th>Recebido em</th><th>Status</th><th></th></tr></thead><tbody id="emailRows"></tbody></table></div>
@@ -172,7 +175,7 @@ tbody tr:hover{background:#f8faf8}
         <div class="panelhead"><h2>Regras de verificação</h2><span class="sub">Preferências escolhidas</span></div>
         <div style="padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px">
           <div><strong>Conta</strong><span class="sub">Gmail pessoal (endereço será informado na conexão)</span></div>
-          <div><strong>Frequência</strong><span class="sub">Botão manual + automático a cada 5 minutos com o sistema aberto</span></div>
+          <div><strong>Frequência</strong><span class="sub">A cada 5 minutos com o sistema aberto; agendador do servidor para funcionar com a página fechada</span></div>
           <div><strong>Cadastro</strong><span class="sub">O sistema sugere; você revisa e confirma</span></div>
           <div><strong>Permissões planejadas</strong><span class="sub">Leitura de mensagens e anexos; sem enviar, excluir ou alterar e-mails</span></div>
         </div>
@@ -228,6 +231,18 @@ tbody tr:hover{background:#f8faf8}
   </form>
 </div>
 </div>
+<div class="modalback" id="emailReviewBack" onclick="if(event.target===this)closeEmailReview()">
+  <div class="modal" style="width:min(850px,100%)">
+    <div class="modalhead"><h2 id="emailReviewTitle">Revisar e-mail</h2><button class="iconbtn" onclick="closeEmailReview()">✕</button></div>
+    <div class="modalbody">
+      <div class="emailmeta"><b>De</b><span id="emailReviewSender"></span><b>Recebido</b><span id="emailReviewDate"></span><b>Categoria</b><span id="emailReviewCategory"></span></div>
+      <div class="emaildetail" id="emailReviewBody">Carregando mensagem...</div>
+      <div style="margin-top:16px"><strong>Anexos</strong><div id="emailReviewAttachments" class="emailattachments"><span class="sub">Nenhum anexo identificado.</span></div></div>
+      <div id="emailExtractionPanel" class="notice" style="margin-top:16px;margin-bottom:0"></div><div class="notice" style="margin-top:10px;margin-bottom:0">A extração automática usa regras de identificação e pode errar. Confira os dados e documentos antes de aprovar; abrir esta mensagem não cadastra faturamento.</div>
+    </div>
+    <div class="modalfoot"><button class="secondary" onclick="closeEmailReview()">Fechar</button><button class="secondary" id="emailMarkReviewed" onclick="markEmailReviewed()">Marcar em revisão</button><button class="primary" id="emailCreateBill" onclick="createBillFromEmail()">Preparar faturamento</button></div>
+  </div>
+</div>
 <script>
 let entries=[];
 let currentUser=null;
@@ -235,9 +250,10 @@ let supabaseClient=null;
 let cloudReady=false;
 async function save(){
   render();
-  if(!currentUser||!supabaseClient)return;
+  if(!currentUser||!supabaseClient)return false;
   const {error}=await supabaseClient.from('gree_user_data').upsert({user_id:currentUser.id,payload:entries,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(error){alert('Não foi possível salvar no banco seguro: '+error.message);}
+  if(error){alert('Não foi possível salvar no banco seguro: '+error.message);return false;}
+  return true;
 }
 async function loadCloudData(){
   const {data,error}=await supabaseClient.from('gree_user_data').select('payload').eq('user_id',currentUser.id).maybeSingle();
@@ -253,7 +269,7 @@ function switchView(id){document.querySelectorAll('.view').forEach(v=>v.classLis
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 function openModal(id){document.getElementById('entryForm').reset();document.getElementById('entryId').value='';document.getElementById('modalTitle').textContent=id?'Editar faturamento':'Novo faturamento';if(id){let e=entries.find(x=>x.id===id);if(!e)return;for(let k of ['company','cnpj','guest','checkin','checkout','voucher','competence','amount','due','status','invoice','channel','measurement','costcenter','area','sentDate','paidDate','notes'])document.getElementById(k).value=e[k]??'';document.getElementById('entryId').value=e.id}else{document.getElementById('competence').value=new Date().toISOString().slice(0,7);document.getElementById('status').value='Pendente';document.getElementById('measurement').value='Não se aplica'}document.getElementById('modalback').classList.add('open')}
 function closeModal(){document.getElementById('modalback').classList.remove('open')}
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let id=document.getElementById('entryId').value;let obj={};for(let k of ['company','cnpj','guest','checkin','checkout','voucher','competence','amount','due','status','invoice','channel','measurement','costcenter','area','sentDate','paidDate','notes'])obj[k]=document.getElementById(k).value.trim();obj.amount=Number(obj.amount);if(obj.checkin&&obj.checkout&&obj.checkout<obj.checkin){alert('O check-out não pode ser antes do check-in.');return}if(obj.status==='Paga'&&!obj.paidDate)obj.paidDate=new Date().toISOString().slice(0,10);if(id){let i=entries.findIndex(x=>x.id===id);entries[i]={...entries[i],...obj,updatedAt:new Date().toISOString()}}else{entries.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),...obj,createdAt:new Date().toISOString()})}save();closeModal()});
+document.getElementById('entryForm').addEventListener('submit',async e=>{e.preventDefault();let id=document.getElementById('entryId').value;let obj={};for(let k of ['company','cnpj','guest','checkin','checkout','voucher','competence','amount','due','status','invoice','channel','measurement','costcenter','area','sentDate','paidDate','notes'])obj[k]=document.getElementById(k).value.trim();obj.amount=Number(obj.amount);if(obj.checkin&&obj.checkout&&obj.checkout<obj.checkin){alert('O check-out não pode ser antes do check-in.');return}if(obj.status==='Paga'&&!obj.paidDate)obj.paidDate=new Date().toISOString().slice(0,10);if(id){let i=entries.findIndex(x=>x.id===id);entries[i]={...entries[i],...obj,updatedAt:new Date().toISOString()}}else{entries.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),...obj,createdAt:new Date().toISOString()})}const savedOk=await save();if(savedOk===false)return;closeModal();if(pendingEmailMessageId){const msg=emailPreview.find(x=>x.id===pendingEmailMessageId);if(msg){activeReviewEmail=msg;try{await saveEmailReview('Faturamento cadastrado');}catch(err){console.warn('Não foi possível atualizar o status do e-mail:',err)}}pendingEmailMessageId=null}});
 function row(e,compact=false){return `<tr><td><span class="company">${esc(e.company)}</span><span class="sub">${esc(subline(e))}</span></td><td>${esc(compBR(e.competence))}</td><td class="money">${money(e.amount)}</td><td>${dateBR(e.due)}</td>${compact?'':`<td>${esc(e.invoice||'—')}</td>`}<td><span class="status ${statusClass(e.status)}">${esc(e.status)}</span></td><td><div class="actions"><button class="iconbtn" title="Editar" onclick="openModal('${e.id}')">✎</button><button class="iconbtn" title="Excluir" onclick="removeEntry('${e.id}')">⌫</button></div></td></tr>`}
 function renderTable(){let q=(document.getElementById('search')?.value||'').toLowerCase(),st=document.getElementById('statusFilter')?.value||'',mo=document.getElementById('monthFilter')?.value||'';let filtered=entries.filter(e=>(!q||[e.company,e.cnpj,e.guest,e.voucher,e.invoice,e.notes,e.channel].join(' ').toLowerCase().includes(q))&&(!st||e.status===st)&&(!mo||e.competence===mo));document.getElementById('allRows').innerHTML=filtered.map(e=>row(e)).join('');document.getElementById('allEmpty').classList.toggle('hidden',filtered.length>0)}
 function render(){let total=entries.filter(e=>e.status!=='Cancelada').reduce((s,e)=>s+e.amount,0),paid=entries.filter(e=>e.status==='Paga').reduce((s,e)=>s+e.amount,0);document.getElementById('mTotal').textContent=money(total);document.getElementById('mDocs').textContent=entries.filter(e=>e.status==='Aguardando documentação'||e.measurement==='Pendente').length;document.getElementById('mIssued').textContent=entries.filter(e=>['Nota emitida','Enviada','Paga'].includes(e.status)).length;document.getElementById('mPaid').textContent=money(paid);document.getElementById('recentRows').innerHTML=entries.slice(0,5).map(e=>row(e,true)).join('');document.getElementById('recentEmpty').classList.toggle('hidden',entries.length>0);let months=[...new Set(entries.map(e=>e.competence).filter(Boolean))].sort().reverse();let mf=document.getElementById('monthFilter'),old=mf.value;mf.innerHTML='<option value="">Todas as competências</option>'+months.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');mf.value=months.includes(old)?old:'';renderTable();renderToday();if(document.getElementById('relatorios').classList.contains('active'))renderReports()}
@@ -269,6 +285,7 @@ function restoreBackup(ev){let f=ev.target.files[0];if(!f)return;let r=new FileR
 let emailPreview = [];
 let gmailConnected = false;
 let gmailAutoTimer = null;
+let pendingEmailMessageId = null;
 function startGmailAutoCheck(){
   if(gmailAutoTimer)clearInterval(gmailAutoTimer);
   const params=new URLSearchParams(location.search);
@@ -276,8 +293,9 @@ function startGmailAutoCheck(){
     gmailConnected=true;
     document.getElementById('gmailNotice').innerHTML='<strong>Gmail conectado.</strong> A primeira consulta será realizada agora.';
     history.replaceState({},'',location.pathname);
-    refreshEmails(true);
   }
+  // Ao entrar, tenta recuperar a conexão já salva; depois mantém a consulta a cada 5 min.
+  refreshEmails(true);
   gmailAutoTimer=setInterval(()=>{if(currentUser&&gmailConnected)refreshEmails(true)},300000);
 }
 async function showGmailSetup(){
@@ -313,7 +331,7 @@ function renderEmailPreview(){
   const type=document.getElementById('emailType')?.value||'';
   const state=document.getElementById('emailState')?.value||'';
   const rows=emailPreview.filter(m=>(!q||[m.sender,m.company,m.subject].join(' ').toLowerCase().includes(q))&&(!type||m.category===type)&&(!state||m.status===state));
-  document.getElementById('emailRows').innerHTML=rows.map((m,i)=>`<tr><td><strong>${esc(m.company||m.sender||'Remetente não identificado')}</strong><span class="sub">${esc(m.sender||'')}</span></td><td>${esc(m.subject||'Sem assunto')}</td><td>${esc(m.category||'Outros')}</td><td>${esc(m.receivedAt||'—')}</td><td>${esc(m.status||'Para analisar')}</td><td><button class="iconbtn" onclick="reviewEmailSuggestion(${i})">Revisar</button></td></tr>`).join('');
+  document.getElementById('emailRows').innerHTML=rows.map(m=>`<tr><td><strong>${esc(m.company||m.sender||'Remetente não identificado')}</strong><span class="sub">${esc(m.sender||'')}</span></td><td>${esc(m.subject||'Sem assunto')}</td><td>${esc(m.category||'Outros')}</td><td>${esc(m.receivedAt||'—')}</td><td>${esc(m.status||'Para revisar')}${m.extraction?.requiredMissing?.length?`<span class="sub">Faltam: ${esc(m.extraction.requiredMissing.join(', '))}</span>`:''}</td><td><button class="iconbtn" onclick="reviewEmailSuggestion('${encodeURIComponent(m.id)}')">Abrir / revisar</button></td></tr>`).join('');
   document.getElementById('emailEmpty').classList.toggle('hidden',rows.length>0);
   document.getElementById('emailTableWrap').classList.toggle('hidden',rows.length===0);
   document.getElementById('emailNew').textContent=emailPreview.length;
@@ -321,10 +339,62 @@ function renderEmailPreview(){
   document.getElementById('emailAttachments').textContent=emailPreview.filter(m=>m.hasAttachments).length;
 }
 function filterEmailPreview(){renderEmailPreview()}
-function reviewEmailSuggestion(index){
-  const m=emailPreview[index];
+let activeReviewEmail=null;
+function reviewEmailSuggestion(encodedId){
+  const id=decodeURIComponent(encodedId);
+  const m=emailPreview.find(x=>x.id===id);
   if(!m)return;
-  alert('Prévia da sugestão:\\nEmpresa: '+(m.company||'A identificar')+'\\nAssunto: '+(m.subject||'')+'\\nValor: '+(m.amount??'Não identificado')+'\\nCompetência: '+(m.competence||'Não identificada')+'\\n\\nA confirmação e o cadastro serão habilitados quando a integração real estiver conectada.');
+  activeReviewEmail=m;
+  document.getElementById('emailReviewTitle').textContent=m.subject||'Revisar e-mail';
+  document.getElementById('emailReviewSender').textContent=m.sender||'Remetente não identificado';
+  document.getElementById('emailReviewDate').textContent=m.receivedAt||'Data não identificada';
+  document.getElementById('emailReviewCategory').textContent=m.category||'Outros';
+  document.getElementById('emailReviewBody').textContent=m.bodyText||m.snippet||'O Gmail não retornou o conteúdo textual desta mensagem. Verifique se ela contém apenas imagens ou anexos.';
+  const box=document.getElementById('emailReviewAttachments');
+  box.innerHTML=(m.attachments||[]).length?m.attachments.map((a,i)=>`<button class="secondary" type="button" onclick="downloadEmailAttachment(${i})">⇩ ${esc(a.filename||'Baixar anexo')}</button>`).join(''):'<span class="sub">Nenhum anexo identificado.</span>';
+  renderEmailExtraction(m);
+  document.getElementById('emailReviewBack').classList.add('open');
+}
+function renderEmailExtraction(m){
+  const x=m.extraction||{},d=x.data||{};
+  const labels={company:'Empresa',cnpj:'CNPJ',guest:'Hóspede',checkin:'Check-in',checkout:'Check-out',competence:'Competência',amount:'Valor',due:'Vencimento',costcenter:'Centro de custo',area:'Área',voucher:'Voucher / pedido'};
+  const value=(k,v)=>k==='amount'&&v!==null&&v!==''?money(v):(v||'');
+  const fields=Object.keys(labels).map(k=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${labels[k]}</span><strong style="text-align:right">${esc(value(k,d[k])||'Não identificado')}</strong></div>`).join('');
+  const req=x.requiredMissing||[],rec=x.recommendedMissing||[];
+  const state=req.length?`<strong>Falta informação obrigatória:</strong> ${esc(req.join(', '))}`:'<strong>Campos principais identificados.</strong> Ainda revise todos os valores antes de cadastrar.';
+  const note=x.companyFromSender?'<p class="sub">A empresa foi sugerida pelo nome do remetente, não confirmada no conteúdo.</p>':'';
+  document.getElementById('emailExtractionPanel').innerHTML=`<strong>Pré-análise automática — ${esc(x.status||m.status||'Para revisar')}</strong><div style="margin-top:8px">${fields}</div><p style="margin:10px 0 4px">${state}</p>${rec.length?`<p><strong>Também não localizados:</strong> ${esc(rec.join(', '))}</p>`:''}${note}`;
+}
+async function saveEmailReview(status){
+  if(!activeReviewEmail)return;
+  const {data}=await supabaseClient.auth.getSession();if(!data.session)throw new Error('Sua sessão expirou. Entre novamente.');
+  const x=activeReviewEmail.extraction||{};
+  const response=await fetch('/api/gmail/review',{method:'POST',headers:{'Authorization':'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({messageId:activeReviewEmail.id,status,extractedData:x.data||{},missingFields:[...(x.requiredMissing||[]),...(x.recommendedMissing||[])]})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'Não foi possível salvar a revisão.');
+  activeReviewEmail.status=status;renderEmailPreview();
+}
+async function markEmailReviewed(){try{await saveEmailReview('Em revisão');alert('E-mail marcado como em revisão.');}catch(e){alert(e.message||e);}}
+async function downloadEmailAttachment(index){
+  if(!activeReviewEmail)return;
+  const a=(activeReviewEmail.attachments||[])[index];if(!a||!a.attachmentId)return;
+  try{
+    const {data}=await supabaseClient.auth.getSession();if(!data.session)throw new Error('Sua sessão expirou. Entre novamente.');
+    const params=new URLSearchParams({messageId:activeReviewEmail.id,attachmentId:a.attachmentId,filename:a.filename||'anexo',mimeType:a.mimeType||'application/octet-stream'});
+    const response=await fetch('/api/gmail/attachment?'+params.toString(),{headers:{'Authorization':'Bearer '+data.session.access_token}});
+    if(!response.ok)throw new Error(await response.text());
+    const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=a.filename||'anexo';link.click();URL.revokeObjectURL(url);
+  }catch(err){alert('Não foi possível baixar o anexo: '+(err.message||err));}
+}
+function createBillFromEmail(){
+  if(!activeReviewEmail)return;
+  const m=activeReviewEmail, d=m.extraction?.data||{};
+  pendingEmailMessageId=m.id;
+  const noteLines=['Origem: e-mail Gmail','Assunto: '+(m.subject||''),'Remetente: '+(m.sender||''),'Trecho: '+(m.snippet||''),'Campos que precisam de conferência: '+[...(m.extraction?.requiredMissing||[]),...(m.extraction?.recommendedMissing||[])].join(', ')];
+  closeEmailReview();openModal();
+  const map={company:'company',cnpj:'cnpj',guest:'guest',checkin:'checkin',checkout:'checkout',voucher:'voucher',competence:'competence',amount:'amount',due:'due',channel:'channel',measurement:'measurement',costcenter:'costcenter',area:'area'};
+  for(const [from,to] of Object.entries(map)){const el=document.getElementById(to);if(el&&d[from]!==null&&d[from]!==undefined&&d[from]!=='')el.value=d[from];}
+  document.getElementById('notes').value=noteLines.join('\n');
+  document.getElementById('status').value=(m.extraction?.requiredMissing||[]).length?'Aguardando documentação':'Pendente';
 }
 
 
