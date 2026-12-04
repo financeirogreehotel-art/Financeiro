@@ -339,6 +339,7 @@ function renderEmailPreview(){
   document.getElementById('emailAttachments').textContent=emailPreview.filter(m=>m.hasAttachments).length;
 }
 function filterEmailPreview(){renderEmailPreview()}
+function closeEmailReview(){document.getElementById('emailReviewBack').classList.remove('open');activeReviewEmail=null;}
 let activeReviewEmail=null;
 function reviewEmailSuggestion(encodedId){
   const id=decodeURIComponent(encodedId);
