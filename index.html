@@ -144,6 +144,11 @@ tbody tr:hover{background:#f8faf8}
 @media(max-width:900px){.nav{flex-direction:row;overflow:auto}.navgroup{flex-direction:row}.navgroup-label{display:none}.sidebar{gap:12px;padding:13px 15px}.sidebar .brand{padding:0}.taskform{grid-template-columns:1fr 1fr}.taskrow{grid-template-columns:24px minmax(0,1fr) auto}.taskrow .taskmeta{grid-column:2}}
 @media(max-width:560px){.taskform{grid-template-columns:1fr}.taskrow{grid-template-columns:24px minmax(0,1fr)}.taskrow .priority,.taskrow .taskmeta{grid-column:2;justify-self:start}.topbar{padding:0 14px}.content{padding:18px 12px 30px}}
 
+
+/* Busca, notificações e auditoria */
+.toptools{display:flex;align-items:center;gap:8px;min-width:0}.global-search{width:min(340px,30vw);min-width:170px}.notify-wrap,.search-wrap{position:relative}.notify-panel,.search-results{position:absolute;right:0;top:calc(100% + 10px);width:min(390px,88vw);max-height:420px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px #10182826;z-index:15;padding:8px}.notify-item,.search-result{display:block;width:100%;text-align:left;padding:11px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);border-radius:7px;font:inherit}.notify-item:last-child,.search-result:last-child{border-bottom:0}.notify-item:hover,.search-result:hover{background:var(--bg)}.notify-count{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:20px;background:var(--red);color:#fff;font-size:10px;margin-left:4px;padding:0 4px}.audit-item{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:14px}.audit-item:last-child{border-bottom:0}.audit-title{font-weight:700}.audit-meta{font-size:11px;color:var(--muted);margin-top:3px}.audit-kind{font-size:10px;font-weight:700;border-radius:20px;padding:4px 8px;background:var(--bg);white-space:nowrap}
+@media(max-width:900px){.topbar{gap:8px}.toptools{gap:5px}.global-search{width:180px;min-width:120px}.userpill{display:none}}
+@media(max-width:560px){.global-search{width:130px;min-width:100px}.topbar{padding:0 10px}.toptools .secondary{padding:7px 8px}}
 </style>
 </head>
 <body>
@@ -172,6 +177,7 @@ tbody tr:hover{background:#f8faf8}
     </div>
     <div class="navgroup"><div class="navgroup-label">Análises</div>
       <button data-view="relatorios"><span class="ico">▥</span> Relatórios</button>
+      <button data-view="historico"><span class="ico">◷</span> Histórico de atividades</button>
     </div>
     <div class="navgroup"><div class="navgroup-label">Sistemas externos</div>
       <a class="nav-link b2b-link" href="https://checkout.b2breservas.com.br/pedidos/cobranca" target="_blank" rel="noopener noreferrer"><span class="ico">↗</span> B2B Reservas</a>
@@ -180,7 +186,7 @@ tbody tr:hover{background:#f8faf8}
   <div class="sidefoot">Versão 1.6 · Uso pessoal<br>Dados sincronizados no banco privado.</div>
 </aside>
 <main class="main">
-  <header class="topbar"><span>Financeiro / <b id="crumb">Visão geral</b></span><div class="toolbar"><button class="secondary theme-toggle" id="themeToggle" type="button" title="Alternar tema" aria-label="Alternar tema">☾</button><span class="userpill" id="userEmail">Área pessoal</span><button class="secondary" id="logoutButton" type="button">Sair</button></div></header>
+  <header class="topbar"><span>Financeiro / <b id="crumb">Visão geral</b></span><div class="toptools"><div class="search-wrap"><input id="globalSearch" class="global-search" type="search" placeholder="Buscar em todo o sistema..." autocomplete="off" aria-label="Busca geral"><div id="globalSearchResults" class="search-results hidden"></div></div><div class="notify-wrap"><button class="secondary" id="notifyToggle" type="button" aria-expanded="false">Notificações <span id="notifyCount" class="notify-count">0</span></button><div id="notifyPanel" class="notify-panel hidden"></div></div><button class="secondary theme-toggle" id="themeToggle" type="button" title="Alternar tema" aria-label="Alternar tema">☾</button><span class="userpill" id="userEmail">Área pessoal</span><button class="secondary" id="logoutButton" type="button">Sair</button></div></header>
   <div class="content">
     <section class="view active" id="dashboard">
       <div class="heading"><div><h1>Visão geral</h1><p>Veja o que precisa da sua ação hoje.</p></div><div class="toolbar"><button class="secondary" onclick="document.getElementById('pdfInput').click()">⇪ Importar PDF do mês</button><button class="primary" onclick="openModal()">＋ Novo faturamento</button></div></div>
@@ -259,6 +265,11 @@ tbody tr:hover{background:#f8faf8}
         <div id="taskList" class="tasklist"><div class="taskempty">Carregando...</div></div>
       </div>
     </section>
+    <section class="view" id="historico">
+      <div class="heading"><div><h1>Histórico de atividades</h1><p>Registro das principais alterações feitas no sistema.</p></div><button class="secondary" onclick="loadActivityLog()">↻ Atualizar</button></div>
+      <div class="panel"><div class="panelhead"><h2>Atividades recentes</h2><span class="sub" id="activitySummary">Carregando...</span></div><div id="activityList"><div class="empty">Carregando histórico...</div></div></div>
+      <p class="footnote">O histórico começa a registrar as ações após a ativação desta versão. Não recupera alterações antigas.</p>
+    </section>
     <section class="view" id="relatorios">
       <div class="heading"><div><h1>Relatórios</h1><p>Resumo dos registros cadastrados neste navegador.</p></div><button class="secondary" onclick="exportCSV()">Exportar dados (CSV)</button></div>
       <div class="reportgrid">
@@ -326,17 +337,29 @@ let entries=[];
 let currentUser=null;
 let supabaseClient=null;
 let cloudReady=false;
+let lastSavedEntries=[];
+async function recordActivity(action,entity,description){
+  if(!currentUser||!supabaseClient)return;
+  try{const {error}=await supabaseClient.from('gree_activity_log').insert({user_id:currentUser.id,action,entity,description});if(error)console.warn('Histórico não foi gravado:',error.message)}catch(err){console.warn('Histórico indisponível:',err)}
+}
 async function save(){
   render();
   if(!currentUser||!supabaseClient)return false;
+  const before=Array.isArray(lastSavedEntries)?lastSavedEntries:[];
   const {error}=await supabaseClient.from('gree_user_data').upsert({user_id:currentUser.id,payload:entries,updated_at:new Date().toISOString()},{onConflict:'user_id'});
   if(error){alert('Não foi possível salvar no banco seguro: '+error.message);return false;}
+  const oldMap=new Map(before.map(x=>[String(x.id),x]));const newMap=new Map(entries.map(x=>[String(x.id),x]));
+  for(const e of entries){const old=oldMap.get(String(e.id));if(!old)await recordActivity('Criação','Faturamento',`Faturamento criado: ${e.company||'Empresa não informada'} · ${money(e.amount)}`);else if(JSON.stringify(old)!==JSON.stringify(e))await recordActivity('Edição','Faturamento',`Faturamento atualizado: ${e.company||'Empresa não informada'} · situação: ${e.status||'—'}`)}
+  for(const e of before){if(!newMap.has(String(e.id)))await recordActivity('Exclusão','Faturamento',`Faturamento excluído: ${e.company||'Empresa não informada'} · ${money(e.amount)}`)}
+  lastSavedEntries=JSON.parse(JSON.stringify(entries));
+  renderNotifications();
   return true;
 }
 async function loadCloudData(){
   const {data,error}=await supabaseClient.from('gree_user_data').select('payload').eq('user_id',currentUser.id).maybeSingle();
   if(error)throw error;
   entries=Array.isArray(data?.payload)?data.payload:[];
+  lastSavedEntries=JSON.parse(JSON.stringify(entries));
   render();
 }
 // ===== Aparência e tarefas =====
@@ -352,16 +375,16 @@ async function loadTasks(){
  if(error){list.innerHTML='<div class="taskempty">Não foi possível carregar as tarefas. Verifique se a migração de tarefas foi executada no Supabase.</div>';document.getElementById('taskSummary').textContent='Banco de tarefas não configurado';console.error(error);return}
  userTasks=data||[];renderTasks();
 }
-function renderTasks(){const list=document.getElementById('taskList');if(!list)return;const open=userTasks.filter(t=>!t.completed).length;document.getElementById('taskSummary').textContent=`${open} pendente(s) · ${userTasks.length-open} concluída(s)`;if(!userTasks.length){list.innerHTML='<div class="taskempty"><strong>Nenhuma tarefa cadastrada.</strong><br>Adicione uma tarefa ou anotação acima.</div>';return}const today=todayISO();list.innerHTML=userTasks.map(t=>{const due=t.due_date?new Date(t.due_date+'T12:00:00').toLocaleDateString('pt-BR'):'Sem prazo';const late=!t.completed&&t.due_date&&t.due_date<today;return `<div class="taskrow ${t.completed?'done':''}"><input type="checkbox" aria-label="Concluir tarefa" ${t.completed?'checked':''} onchange="toggleTask('${t.id}',this.checked)"><div><div class="tasktitle">${esc(t.title)}</div>${t.note?`<div class="tasknote">${esc(t.note)}</div>`:''}</div><span class="priority ${esc(t.priority||'media')}">${({alta:'Alta',media:'Média',baixa:'Baixa'})[t.priority]||'Média'}</span><span class="taskmeta" style="${late?'color:var(--red);font-weight:800':''}">${late?'Atrasada · ':''}${esc(due)}</span><button class="iconbtn" title="Excluir tarefa" onclick="deleteTask('${t.id}')">⌫</button></div>`}).join('')}
-document.getElementById('taskForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!currentUser||!supabaseClient){alert('Entre novamente no sistema para salvar.');return}const title=document.getElementById('taskTitle').value.trim();if(!title)return;const row={user_id:currentUser.id,title,note:document.getElementById('taskNote').value.trim()||null,due_date:document.getElementById('taskDue').value||null,priority:document.getElementById('taskPriority').value,completed:false};const {error}=await supabaseClient.from('gree_user_tasks').insert(row);if(error){alert('Não foi possível salvar a tarefa: '+error.message);return}e.target.reset();document.getElementById('taskPriority').value='media';await loadTasks()});
-async function toggleTask(id,completed){const {error}=await supabaseClient.from('gree_user_tasks').update({completed,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id);if(error){alert('Não foi possível atualizar a tarefa: '+error.message);await loadTasks();return}await loadTasks()}
-async function deleteTask(id){if(!confirm('Excluir esta tarefa permanentemente?'))return;const {error}=await supabaseClient.from('gree_user_tasks').delete().eq('id',id).eq('user_id',currentUser.id);if(error){alert('Não foi possível excluir a tarefa: '+error.message);return}await loadTasks()}
+function renderTasks(){const list=document.getElementById('taskList');if(!list)return;const open=userTasks.filter(t=>!t.completed).length;document.getElementById('taskSummary').textContent=`${open} pendente(s) · ${userTasks.length-open} concluída(s)`;if(!userTasks.length){list.innerHTML='<div class="taskempty"><strong>Nenhuma tarefa cadastrada.</strong><br>Adicione uma tarefa ou anotação acima.</div>';renderNotifications();return}const today=todayISO();list.innerHTML=userTasks.map(t=>{const due=t.due_date?new Date(t.due_date+'T12:00:00').toLocaleDateString('pt-BR'):'Sem prazo';const late=!t.completed&&t.due_date&&t.due_date<today;return `<div class="taskrow ${t.completed?'done':''}"><input type="checkbox" aria-label="Concluir tarefa" ${t.completed?'checked':''} onchange="toggleTask('${t.id}',this.checked)"><div><div class="tasktitle">${esc(t.title)}</div>${t.note?`<div class="tasknote">${esc(t.note)}</div>`:''}</div><span class="priority ${esc(t.priority||'media')}">${({alta:'Alta',media:'Média',baixa:'Baixa'})[t.priority]||'Média'}</span><span class="taskmeta" style="${late?'color:var(--red);font-weight:800':''}">${late?'Atrasada · ':''}${esc(due)}</span><button class="iconbtn" title="Excluir tarefa" onclick="deleteTask('${t.id}')">⌫</button></div>`}).join('');renderNotifications()}
+document.getElementById('taskForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!currentUser||!supabaseClient){alert('Entre novamente no sistema para salvar.');return}const title=document.getElementById('taskTitle').value.trim();if(!title)return;const row={user_id:currentUser.id,title,note:document.getElementById('taskNote').value.trim()||null,due_date:document.getElementById('taskDue').value||null,priority:document.getElementById('taskPriority').value,completed:false};const {error}=await supabaseClient.from('gree_user_tasks').insert(row);if(error){alert('Não foi possível salvar a tarefa: '+error.message);return}e.target.reset();document.getElementById('taskPriority').value='media';await recordActivity('Criação','Tarefa',`Tarefa criada: ${title}`);await loadTasks()});
+async function toggleTask(id,completed){const {error}=await supabaseClient.from('gree_user_tasks').update({completed,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id);if(error){alert('Não foi possível atualizar a tarefa: '+error.message);await loadTasks();return}await recordActivity(completed?'Conclusão':'Reabertura','Tarefa',`Tarefa ${completed?'concluída':'reaberta'}`);await loadTasks()}
+async function deleteTask(id){if(!confirm('Excluir esta tarefa permanentemente?'))return;const {error}=await supabaseClient.from('gree_user_tasks').delete().eq('id',id).eq('user_id',currentUser.id);if(error){alert('Não foi possível excluir a tarefa: '+error.message);return}await recordActivity('Exclusão','Tarefa','Tarefa excluída');await loadTasks()}
 
 function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 function dateBR(v){if(!v)return '—';let p=v.split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:v}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function statusClass(s){return {'Pendente':'s-pendente','Aguardando documentação':'s-documentacao','Nota emitida':'s-emitida','Enviada':'s-enviada','Paga':'s-paga','Cancelada':'s-cancelada'}[s]||'s-cancelada'}
-function switchView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('crumb').textContent=({dashboard:'Visão geral',faturamentos:'Faturamentos',emails:'Central de e-mails',tasks:'Tarefas e anotações',relatorios:'Relatórios'})[id];if(id==='relatorios')renderReports();if(id==='tasks')loadTasks()}
+function switchView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('crumb').textContent=({dashboard:'Visão geral',faturamentos:'Faturamentos',emails:'Central de e-mails',tasks:'Tarefas e anotações',relatorios:'Relatórios',historico:'Histórico de atividades'})[id];if(id==='relatorios')renderReports();if(id==='tasks')loadTasks();if(id==='historico')loadActivityLog();if(id==='emails')renderNotifications()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 function openModal(id){document.getElementById('entryForm').reset();document.getElementById('entryId').value='';document.getElementById('modalTitle').textContent=id?'Editar faturamento':'Novo faturamento';if(id){let e=entries.find(x=>x.id===id);if(!e)return;for(let k of ['company','cnpj','guest','checkin','checkout','voucher','competence','amount','due','status','invoice','channel','measurement','costcenter','area','sentDate','paidDate','notes'])document.getElementById(k).value=e[k]??'';document.getElementById('entryId').value=e.id}else{document.getElementById('competence').value=new Date().toISOString().slice(0,7);document.getElementById('status').value='Pendente';document.getElementById('measurement').value='Não se aplica'}document.getElementById('modalback').classList.add('open')}
 function closeModal(){document.getElementById('modalback').classList.remove('open')}
@@ -414,7 +437,7 @@ async function refreshEmails(silent=false){
     if(!response.ok) throw new Error(result.error||'Falha ao consultar o Gmail.');
     gmailConnected=true;
     emailPreview=Array.isArray(result.messages)?result.messages:[];
-    renderEmailPreview();
+    renderEmailPreview();renderNotifications();
     document.getElementById('emailLastCheck').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     notice.innerHTML='<strong>Consulta concluída.</strong> Mensagens e nomes de anexos foram identificados. Confira tudo antes de cadastrar qualquer faturamento.';
   }catch(err){
@@ -468,7 +491,7 @@ async function saveEmailReview(status){
   const x=activeReviewEmail.extraction||{};
   const response=await fetch('/api/gmail/review',{method:'POST',headers:{'Authorization':'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({messageId:activeReviewEmail.id,status,extractedData:x.data||{},missingFields:[...(x.requiredMissing||[]),...(x.recommendedMissing||[])]})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||'Não foi possível salvar a revisão.');
-  activeReviewEmail.status=status;renderEmailPreview();
+  activeReviewEmail.status=status;renderEmailPreview();await recordActivity('Revisão','E-mail',`E-mail revisado: ${activeReviewEmail.subject||activeReviewEmail.sender||'Mensagem sem assunto'} · ${status}`);renderNotifications();
 }
 async function markEmailReviewed(){try{await saveEmailReview('Em revisão');alert('E-mail marcado como em revisão.');}catch(e){alert(e.message||e);}}
 async function downloadEmailAttachment(index){
@@ -602,6 +625,22 @@ function confirmImport(){
   closeImport();save();switchView('dashboard')
 }
 
+
+// Busca geral: faturamentos, tarefas e mensagens já carregadas do Gmail.
+const globalSearchInput=document.getElementById('globalSearch');
+const globalSearchResults=document.getElementById('globalSearchResults');
+function runGlobalSearch(){const q=(globalSearchInput?.value||'').trim().toLocaleLowerCase('pt-BR');if(!globalSearchResults)return;if(q.length<2){globalSearchResults.classList.add('hidden');globalSearchResults.innerHTML='';return}const hits=[];entries.forEach(e=>{const text=[e.company,e.cnpj,e.guest,e.voucher,e.invoice,e.notes,e.channel,e.status].join(' ').toLocaleLowerCase('pt-BR');if(text.includes(q))hits.push({kind:'Faturamento',title:e.company||'Empresa',detail:`${e.status||'—'} · ${money(e.amount)}`,action:`openGlobalBilling('${String(e.id).replace(/'/g,"\\'")}')`})});userTasks.forEach(t=>{if([t.title,t.note,t.priority].join(' ').toLocaleLowerCase('pt-BR').includes(q))hits.push({kind:'Tarefa',title:t.title,detail:t.completed?'Concluída':'Pendente',action:`switchView('tasks')`})});emailPreview.forEach(m=>{if([m.sender,m.company,m.subject,m.bodyText,m.snippet].join(' ').toLocaleLowerCase('pt-BR').includes(q))hits.push({kind:'E-mail',title:m.subject||'Sem assunto',detail:m.sender||m.company||'Remetente não identificado',action:`openGlobalEmail('${encodeURIComponent(m.id)}')`})});globalSearchResults.innerHTML=hits.length?hits.slice(0,12).map(h=>`<button class="search-result" type="button" onclick="${h.action}"><strong>${esc(h.title)}</strong><span class="sub">${esc(h.kind)} · ${esc(h.detail)}</span></button>`).join(''):'<div class="empty" style="padding:18px">Nenhum resultado encontrado.</div>';globalSearchResults.classList.remove('hidden')}
+function openGlobalBilling(id){globalSearchResults.classList.add('hidden');globalSearchInput.value='';switchView('faturamentos');openModal(id)}
+function openGlobalEmail(id){globalSearchResults.classList.add('hidden');globalSearchInput.value='';switchView('emails');reviewEmailSuggestion(id)}
+globalSearchInput?.addEventListener('input',runGlobalSearch);
+globalSearchInput?.addEventListener('keydown',e=>{if(e.key==='Escape')globalSearchResults.classList.add('hidden')});
+document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))globalSearchResults?.classList.add('hidden')});
+// Central de notificações calculada a partir dos dados reais do sistema.
+function getNotifications(){const today=todayISO(),soon=todayISO(3);const out=[];entries.filter(e=>e.status!=='Paga'&&e.status!=='Cancelada'&&e.due&&e.due<today).forEach(e=>out.push({level:'Atrasado',title:`Vencimento atrasado: ${e.company}`,detail:`Venceu em ${dateBR(e.due)}`,view:'faturamentos'}));entries.filter(e=>e.status!=='Paga'&&e.status!=='Cancelada'&&e.due&&e.due>=today&&e.due<=soon).forEach(e=>out.push({level:'Vence em breve',title:`Vencimento próximo: ${e.company}`,detail:`Vence em ${dateBR(e.due)}`,view:'faturamentos'}));entries.filter(e=>e.status==='Aguardando documentação'||e.measurement==='Pendente').forEach(e=>out.push({level:'Pendência',title:`Documentação pendente: ${e.company}`,detail:e.notes||'Verifique os documentos e dados necessários',view:'faturamentos'}));userTasks.filter(t=>!t.completed&&t.due_date&&t.due_date<today).forEach(t=>out.push({level:'Tarefa atrasada',title:t.title,detail:`Prazo: ${dateBR(t.due_date)}`,view:'tasks'}));userTasks.filter(t=>!t.completed&&t.due_date&&t.due_date>=today&&t.due_date<=soon).forEach(t=>out.push({level:'Prazo próximo',title:t.title,detail:`Prazo: ${dateBR(t.due_date)}`,view:'tasks'}));emailPreview.filter(m=>['Para revisar','Falta informação','Pronto para revisar'].includes(m.status)).forEach(m=>out.push({level:'E-mail',title:m.subject||'E-mail para revisar',detail:m.status||'Para revisar',view:'emails'}));return out}
+function renderNotifications(){const items=getNotifications();const count=document.getElementById('notifyCount');const panel=document.getElementById('notifyPanel');if(count)count.textContent=items.length>99?'99+':String(items.length);if(panel)panel.innerHTML=items.length?items.slice(0,20).map(n=>`<button class="notify-item" type="button" onclick="switchView('${n.view}');document.getElementById('notifyPanel').classList.add('hidden')"><strong>${esc(n.title)}</strong><span class="sub">${esc(n.level)} · ${esc(n.detail)}</span></button>`).join(''):'<div class="empty" style="padding:18px">Nenhuma notificação pendente.</div>'}
+document.getElementById('notifyToggle')?.addEventListener('click',()=>{const p=document.getElementById('notifyPanel');const opening=p.classList.contains('hidden');p.classList.toggle('hidden');document.getElementById('notifyToggle').setAttribute('aria-expanded',String(opening));if(opening)renderNotifications()});
+async function loadActivityLog(){const list=document.getElementById('activityList');if(!list||!currentUser||!supabaseClient)return;list.innerHTML='<div class="empty">Carregando histórico...</div>';const {data,error}=await supabaseClient.from('gree_activity_log').select('id,action,entity,description,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(100);if(error){list.innerHTML='<div class="empty"><strong>Histórico ainda não configurado.</strong> Execute a migração SQL incluída no pacote atualizado.</div>';document.getElementById('activitySummary').textContent='Banco não configurado';return}document.getElementById('activitySummary').textContent=`${(data||[]).length} registro(s)`;list.innerHTML=data?.length?data.map(a=>`<div class="audit-item"><div><div class="audit-title">${esc(a.description||a.action)}</div><div class="audit-meta">${esc(a.entity||'Sistema')} · ${new Date(a.created_at).toLocaleString('pt-BR')}</div></div><span class="audit-kind">${esc(a.action)}</span></div>`).join(''):'<div class="empty">Nenhuma atividade registrada ainda.</div>'}
+
 render();
 </script>
 
@@ -610,7 +649,7 @@ render();
  const screen=document.getElementById('authScreen'), form=document.getElementById('loginForm'), msg=document.getElementById('authMessage'), loginBtn=document.getElementById('loginButton');
  const cfg=window.GREE_SUPABASE_CONFIG||{};
  function message(t){msg.textContent=t||'';}
- function showApp(user){currentUser=user;document.getElementById('userEmail').textContent=user.email||'Conta autenticada';screen.style.display='none';document.querySelector('.app').style.display='grid';startGmailAutoCheck();loadTasks();}
+ function showApp(user){currentUser=user;document.getElementById('userEmail').textContent=user.email||'Conta autenticada';screen.style.display='none';document.querySelector('.app').style.display='grid';startGmailAutoCheck();loadTasks().then(renderNotifications);renderNotifications();}
  function showLogin(){currentUser=null;entries=[];document.querySelector('.app').style.display='none';screen.style.display='flex';}
  if(!window.supabase||!cfg.url||!cfg.anonKey||cfg.url.includes('COLE_')||cfg.anonKey.includes('COLE_')){
    document.querySelector('.app').style.display='none';message('Configuração pendente: preencha URL e chave pública do Supabase no arquivo config.js.');
