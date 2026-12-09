@@ -149,6 +149,22 @@ tbody tr:hover{background:#f8faf8}
 .toptools{display:flex;align-items:center;gap:8px;min-width:0}.global-search{width:min(340px,30vw);min-width:170px}.notify-wrap,.search-wrap{position:relative}.notify-panel,.search-results{position:absolute;right:0;top:calc(100% + 10px);width:min(390px,88vw);max-height:420px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px #10182826;z-index:15;padding:8px}.notify-item,.search-result{display:block;width:100%;text-align:left;padding:11px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);border-radius:7px;font:inherit}.notify-item:last-child,.search-result:last-child{border-bottom:0}.notify-item:hover,.search-result:hover{background:var(--bg)}.notify-count{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:20px;background:var(--red);color:#fff;font-size:10px;margin-left:4px;padding:0 4px}.audit-item{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:14px}.audit-item:last-child{border-bottom:0}.audit-title{font-weight:700}.audit-meta{font-size:11px;color:var(--muted);margin-top:3px}.audit-kind{font-size:10px;font-weight:700;border-radius:20px;padding:4px 8px;background:var(--bg);white-space:nowrap}
 @media(max-width:900px){.topbar{gap:8px}.toptools{gap:5px}.global-search{width:180px;min-width:120px}.userpill{display:none}}
 @media(max-width:560px){.global-search{width:130px;min-width:100px}.topbar{padding:0 10px}.toptools .secondary{padding:7px 8px}}
+
+/* Central de notificações v1.8 */
+.notify-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:42px;min-height:38px;padding:7px 10px;font-size:17px}
+.notify-toggle .notify-count{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;font-size:10px;border:2px solid var(--card)}
+.notify-panel{width:min(420px,90vw);padding:0}
+.notify-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;border-bottom:1px solid var(--line)}
+.notify-head strong{font-size:13px}.notify-head span{font-size:11px;color:var(--muted)}
+.notify-readall{border:0;background:transparent;color:var(--brand);font:inherit;font-size:11px;font-weight:800;padding:5px;white-space:nowrap}
+.notify-item{position:relative;padding:12px 12px 12px 28px;cursor:pointer}
+.notify-item.unread:before{content:"";position:absolute;left:12px;top:18px;width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.notify-item.read{opacity:.62}
+.notify-item strong{display:block;font-size:12px;margin-bottom:3px}
+.notify-item .sub{font-size:11px;line-height:1.45}
+.notify-empty{padding:20px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:560px){.notify-panel{position:fixed;top:60px;right:8px;width:min(420px,calc(100vw - 16px));max-height:70vh}.notify-toggle{min-width:38px;padding:6px 8px}}
+
 </style>
 </head>
 <body>
@@ -183,10 +199,10 @@ tbody tr:hover{background:#f8faf8}
       <a class="nav-link b2b-link" href="https://checkout.b2breservas.com.br/pedidos/cobranca" target="_blank" rel="noopener noreferrer"><span class="ico">↗</span> B2B Reservas</a>
     </div>
   </nav>
-  <div class="sidefoot">Versão 1.6 · Uso pessoal<br>Dados sincronizados no banco privado.</div>
+  <div class="sidefoot">Versão 1.8 · Uso pessoal<br>Dados sincronizados no banco privado.</div>
 </aside>
 <main class="main">
-  <header class="topbar"><span>Financeiro / <b id="crumb">Visão geral</b></span><div class="toptools"><div class="search-wrap"><input id="globalSearch" class="global-search" type="search" placeholder="Buscar em todo o sistema..." autocomplete="off" aria-label="Busca geral"><div id="globalSearchResults" class="search-results hidden"></div></div><div class="notify-wrap"><button class="secondary" id="notifyToggle" type="button" aria-expanded="false">Notificações <span id="notifyCount" class="notify-count">0</span></button><div id="notifyPanel" class="notify-panel hidden"></div></div><button class="secondary theme-toggle" id="themeToggle" type="button" title="Alternar tema" aria-label="Alternar tema">☾</button><span class="userpill" id="userEmail">Área pessoal</span><button class="secondary" id="logoutButton" type="button">Sair</button></div></header>
+  <header class="topbar"><span>Financeiro / <b id="crumb">Visão geral</b></span><div class="toptools"><div class="search-wrap"><input id="globalSearch" class="global-search" type="search" placeholder="Buscar em todo o sistema..." autocomplete="off" aria-label="Busca geral"><div id="globalSearchResults" class="search-results hidden"></div></div><div class="notify-wrap"><button class="secondary notify-toggle" id="notifyToggle" type="button" aria-label="Abrir central de notificações" title="Central de notificações" aria-expanded="false"><span aria-hidden="true">🔔</span><span id="notifyCount" class="notify-count">0</span></button><div id="notifyPanel" class="notify-panel hidden"></div></div><button class="secondary theme-toggle" id="themeToggle" type="button" title="Alternar tema" aria-label="Alternar tema">☾</button><span class="userpill" id="userEmail">Área pessoal</span><button class="secondary" id="logoutButton" type="button">Sair</button></div></header>
   <div class="content">
     <section class="view active" id="dashboard">
       <div class="heading"><div><h1>Visão geral</h1><p>Veja o que precisa da sua ação hoje.</p></div><div class="toolbar"><button class="secondary" onclick="document.getElementById('pdfInput').click()">⇪ Importar PDF do mês</button><button class="primary" onclick="openModal()">＋ Novo faturamento</button></div></div>
@@ -635,9 +651,67 @@ function openGlobalEmail(id){globalSearchResults.classList.add('hidden');globalS
 globalSearchInput?.addEventListener('input',runGlobalSearch);
 globalSearchInput?.addEventListener('keydown',e=>{if(e.key==='Escape')globalSearchResults.classList.add('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))globalSearchResults?.classList.add('hidden')});
-// Central de notificações calculada a partir dos dados reais do sistema.
-function getNotifications(){const today=todayISO(),soon=todayISO(3);const out=[];entries.filter(e=>e.status!=='Paga'&&e.status!=='Cancelada'&&e.due&&e.due<today).forEach(e=>out.push({level:'Atrasado',title:`Vencimento atrasado: ${e.company}`,detail:`Venceu em ${dateBR(e.due)}`,view:'faturamentos'}));entries.filter(e=>e.status!=='Paga'&&e.status!=='Cancelada'&&e.due&&e.due>=today&&e.due<=soon).forEach(e=>out.push({level:'Vence em breve',title:`Vencimento próximo: ${e.company}`,detail:`Vence em ${dateBR(e.due)}`,view:'faturamentos'}));entries.filter(e=>e.status==='Aguardando documentação'||e.measurement==='Pendente').forEach(e=>out.push({level:'Pendência',title:`Documentação pendente: ${e.company}`,detail:e.notes||'Verifique os documentos e dados necessários',view:'faturamentos'}));userTasks.filter(t=>!t.completed&&t.due_date&&t.due_date<today).forEach(t=>out.push({level:'Tarefa atrasada',title:t.title,detail:`Prazo: ${dateBR(t.due_date)}`,view:'tasks'}));userTasks.filter(t=>!t.completed&&t.due_date&&t.due_date>=today&&t.due_date<=soon).forEach(t=>out.push({level:'Prazo próximo',title:t.title,detail:`Prazo: ${dateBR(t.due_date)}`,view:'tasks'}));emailPreview.filter(m=>['Para revisar','Falta informação','Pronto para revisar'].includes(m.status)).forEach(m=>out.push({level:'E-mail',title:m.subject||'E-mail para revisar',detail:m.status||'Para revisar',view:'emails'}));return out}
-function renderNotifications(){const items=getNotifications();const count=document.getElementById('notifyCount');const panel=document.getElementById('notifyPanel');if(count)count.textContent=items.length>99?'99+':String(items.length);if(panel)panel.innerHTML=items.length?items.slice(0,20).map(n=>`<button class="notify-item" type="button" onclick="switchView('${n.view}');document.getElementById('notifyPanel').classList.add('hidden')"><strong>${esc(n.title)}</strong><span class="sub">${esc(n.level)} · ${esc(n.detail)}</span></button>`).join(''):'<div class="empty" style="padding:18px">Nenhuma notificação pendente.</div>'}
+// Central de notificações: alertas derivados dos dados atuais e leitura sincronizada por usuário.
+let notificationReadKeys=new Set();
+function getNotifications(){
+  const today=todayISO(),soon=todayISO(3),out=[];
+  entries.filter(e=>e.status!=='Paga'&&e.status!=='Cancelada'&&e.due&&e.due<today).forEach(e=>out.push({key:`billing-overdue:${e.id}`,level:'Atrasado',title:`Vencimento atrasado: ${e.company}`,detail:`Venceu em ${dateBR(e.due)}`,view:'faturamentos',targetId:String(e.id)}));
+  entries.filter(e=>e.status!=='Paga'&&e.status!=='Cancelada'&&e.due&&e.due>=today&&e.due<=soon).forEach(e=>out.push({key:`billing-soon:${e.id}`,level:'Vence em breve',title:`Vencimento próximo: ${e.company}`,detail:`Vence em ${dateBR(e.due)}`,view:'faturamentos',targetId:String(e.id)}));
+  entries.filter(e=>e.status==='Aguardando documentação'||e.measurement==='Pendente').forEach(e=>out.push({key:`billing-docs:${e.id}`,level:'Pendência',title:`Documentação pendente: ${e.company}`,detail:e.notes||'Verifique os documentos e dados necessários',view:'faturamentos',targetId:String(e.id)}));
+  userTasks.filter(t=>!t.completed&&t.due_date&&t.due_date<today).forEach(t=>out.push({key:`task-overdue:${t.id}`,level:'Tarefa atrasada',title:t.title,detail:`Prazo: ${dateBR(t.due_date)}`,view:'tasks',targetId:String(t.id)}));
+  userTasks.filter(t=>!t.completed&&t.due_date&&t.due_date>=today&&t.due_date<=soon).forEach(t=>out.push({key:`task-soon:${t.id}`,level:'Prazo próximo',title:t.title,detail:`Prazo: ${dateBR(t.due_date)}`,view:'tasks',targetId:String(t.id)}));
+  emailPreview.filter(m=>['Para revisar','Falta informação','Pronto para revisar'].includes(m.status)).forEach(m=>out.push({key:`email-review:${m.id}`,level:'E-mail',title:m.subject||'E-mail para revisar',detail:m.status||'Para revisar',view:'emails',targetId:String(m.id)}));
+  return out;
+}
+async function loadNotificationReads(){
+  if(!currentUser||!supabaseClient)return;
+  const {data,error}=await supabaseClient.from('gree_notification_reads').select('notification_key').eq('user_id',currentUser.id);
+  if(error){console.warn('Não foi possível carregar as notificações lidas:',error.message);return;}
+  notificationReadKeys=new Set((data||[]).map(x=>x.notification_key));
+  renderNotifications();
+}
+async function markNotificationRead(key){
+  if(!key||notificationReadKeys.has(key))return true;
+  if(!currentUser||!supabaseClient)return false;
+  const {error}=await supabaseClient.from('gree_notification_reads').upsert({user_id:currentUser.id,notification_key:key,read_at:new Date().toISOString()},{onConflict:'user_id,notification_key'});
+  if(error){console.warn('Não foi possível marcar a notificação como lida:',error.message);return false;}
+  notificationReadKeys.add(key);renderNotifications();return true;
+}
+async function markAllNotificationsRead(){
+  if(!currentUser||!supabaseClient)return;
+  const unread=getNotifications().filter(n=>!notificationReadKeys.has(n.key));
+  if(!unread.length)return;
+  const now=new Date().toISOString();
+  const rows=unread.map(n=>({user_id:currentUser.id,notification_key:n.key,read_at:now}));
+  const {error}=await supabaseClient.from('gree_notification_reads').upsert(rows,{onConflict:'user_id,notification_key'});
+  if(error){alert('Não foi possível marcar todas como lidas: '+error.message);return;}
+  rows.forEach(r=>notificationReadKeys.add(r.notification_key));renderNotifications();
+}
+async function openNotification(encodedKey){
+  const key=decodeURIComponent(encodedKey||'');
+  const n=getNotifications().find(x=>x.key===key);if(!n)return;
+  await markNotificationRead(key);
+  document.getElementById('notifyPanel')?.classList.add('hidden');
+  document.getElementById('notifyToggle')?.setAttribute('aria-expanded','false');
+  switchView(n.view);
+  if(n.view==='faturamentos'&&n.targetId)openModal(n.targetId);
+  else if(n.view==='emails'&&n.targetId)reviewEmailSuggestion(encodeURIComponent(n.targetId));
+  else if(n.view==='tasks'){
+    await loadTasks();
+    const row=[...document.querySelectorAll('.taskrow')].find(el=>el.textContent.includes(n.title));
+    row?.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+function renderNotifications(){
+  const items=getNotifications(),unread=items.filter(n=>!notificationReadKeys.has(n.key)).length;
+  const count=document.getElementById('notifyCount'),panel=document.getElementById('notifyPanel');
+  if(count){count.textContent=unread>99?'99+':String(unread);count.classList.toggle('hidden',unread===0);}
+  if(panel){
+    const header=`<div class="notify-head"><div><strong>Central de notificações</strong><br><span>${unread} não lida(s) · ${items.length} ativa(s)</span></div><button class="notify-readall" type="button" onclick="markAllNotificationsRead()" ${unread?'':'disabled'}>Marcar todas como lidas</button></div>`;
+    const body=items.length?items.slice(0,30).map(n=>{const read=notificationReadKeys.has(n.key);return `<button class="notify-item ${read?'read':'unread'}" type="button" onclick="openNotification('${encodeURIComponent(n.key)}')"><strong>${esc(n.title)}</strong><span class="sub">${esc(n.level)} · ${esc(n.detail)}${read?' · Lida':''}</span></button>`}).join(''):'<div class="notify-empty">Nenhuma notificação pendente.</div>';
+    panel.innerHTML=header+body;
+  }
+}
 document.getElementById('notifyToggle')?.addEventListener('click',()=>{const p=document.getElementById('notifyPanel');const opening=p.classList.contains('hidden');p.classList.toggle('hidden');document.getElementById('notifyToggle').setAttribute('aria-expanded',String(opening));if(opening)renderNotifications()});
 async function loadActivityLog(){const list=document.getElementById('activityList');if(!list||!currentUser||!supabaseClient)return;list.innerHTML='<div class="empty">Carregando histórico...</div>';const {data,error}=await supabaseClient.from('gree_activity_log').select('id,action,entity,description,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(100);if(error){list.innerHTML='<div class="empty"><strong>Histórico ainda não configurado.</strong> Execute a migração SQL incluída no pacote atualizado.</div>';document.getElementById('activitySummary').textContent='Banco não configurado';return}document.getElementById('activitySummary').textContent=`${(data||[]).length} registro(s)`;list.innerHTML=data?.length?data.map(a=>`<div class="audit-item"><div><div class="audit-title">${esc(a.description||a.action)}</div><div class="audit-meta">${esc(a.entity||'Sistema')} · ${new Date(a.created_at).toLocaleString('pt-BR')}</div></div><span class="audit-kind">${esc(a.action)}</span></div>`).join(''):'<div class="empty">Nenhuma atividade registrada ainda.</div>'}
 
@@ -649,7 +723,7 @@ render();
  const screen=document.getElementById('authScreen'), form=document.getElementById('loginForm'), msg=document.getElementById('authMessage'), loginBtn=document.getElementById('loginButton');
  const cfg=window.GREE_SUPABASE_CONFIG||{};
  function message(t){msg.textContent=t||'';}
- function showApp(user){currentUser=user;document.getElementById('userEmail').textContent=user.email||'Conta autenticada';screen.style.display='none';document.querySelector('.app').style.display='grid';startGmailAutoCheck();loadTasks().then(renderNotifications);renderNotifications();}
+ function showApp(user){currentUser=user;document.getElementById('userEmail').textContent=user.email||'Conta autenticada';screen.style.display='none';document.querySelector('.app').style.display='grid';startGmailAutoCheck();loadTasks().then(renderNotifications);loadNotificationReads();renderNotifications();}
  function showLogin(){currentUser=null;entries=[];document.querySelector('.app').style.display='none';screen.style.display='flex';}
  if(!window.supabase||!cfg.url||!cfg.anonKey||cfg.url.includes('COLE_')||cfg.anonKey.includes('COLE_')){
    document.querySelector('.app').style.display='none';message('Configuração pendente: preencha URL e chave pública do Supabase no arquivo config.js.');
